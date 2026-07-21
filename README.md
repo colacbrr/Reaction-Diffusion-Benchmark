@@ -4,6 +4,8 @@ CPU benchmark for a two-dimensional FitzHugh-Nagumo reaction-diffusion simulatio
 
 The goal is to make the performance tradeoff visible: NumPy keeps the implementation compact, while Numba exposes loop-level control and can reduce runtime significantly on larger grids.
 
+Portfolio case study: https://cristiancolacel.com/projects/reaction-diffusion-benchmark
+
 ## What It Shows
 
 - A reproducible simulation of an excitable reaction-diffusion system on a 2D grid.
