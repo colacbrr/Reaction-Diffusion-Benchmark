@@ -39,6 +39,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output-dir', type=Path,
                         help='New output directory; default rebuilds output/portfolio/revised.')
+    parser.add_argument('--template', type=Path, default=ROOT/'docs/publicare/portfolio_article_template.tex',
+                        help='LaTeX template; docs/publicare/articol_ieee.tex builds the IEEE edition.')
+    parser.add_argument('--decimal-comma', action='store_true',
+                        help='Format table numbers with a decimal comma (Romanian typography).')
     args = parser.parse_args()
     if not shutil.which('pdflatex') or not shutil.which('kpsewhich'):
         raise RuntimeError('Install pdfLaTeX and kpsewhich; see docs/publicare/reproducere.md.')
@@ -92,14 +96,24 @@ def main():
     replacement['PARALLEL_TABLE']=table('Numba fără fastmath: medii în ms, 300 de pași; serial/paralel','tab:parallel','rrrr',r'$N$ & Serial & Paralel & Raport',rows)
     dt=read('timestep','refinement_summary.csv');rows=[]
     for n in (64,128,256):
-        vals=[float(next(r for r in dt if r['size']==str(n) and r['backend']=='numba_cpu_strict' and r['field']==field)['rmse_ratio']) for field in ('u','v')]
+        vals=[float(next(r for r in dt if r['size']==str(n) and r['backend']=='numba_cpu_strict' and r['field']==field)[metric]) for metric in ('rmse_ratio','max_abs_ratio') for field in ('u','v')]
         rows.append([str(n)]+[f'{v:.3f}' for v in vals])
-    replacement['TIMESTEP_TABLE']=table('Raportul diferențelor RMSE la înjumătățirea pasului','tab:timestep','rrr',r'$N$ & Câmp $u$ & Câmp $v$',rows)
+    replacement['TIMESTEP_TABLE']=table('Raportul diferențelor la înjumătățirea pasului (RMSE și normă maximă)','tab:timestep','rrrrr',r'$N$ & RMSE $u$ & RMSE $v$ & Max. $u$ & Max. $v$',rows)
     p=ROOT/'results'/RUNS['p0']/'figures'
     replacement['PATTERNS']=figure(p/'pattern_numpy_256.png','fig:numpy',r'Câmp final $u$, NumPy, $256\times256$, 300 de pași.')+figure(p/'pattern_numba_cpu_256.png','fig:numba',r'Câmp final $u$, Numba, $256\times256$, 300 de pași.')
     replacement['TIMING_FIGURES']=figure(p/'runtime_by_size.png','fig:runtime','Timpii medii în funcție de dimensiunea grilei.')+figure(p/'speedup_numba_vs_numpy.png','fig:speedup','Accelerarea Numba, calculată ca raport al timpilor medii NumPy/Numba.')
-    template=ROOT/'docs/publicare/portfolio_article_template.tex'
+    template=args.template.resolve()
     source=template.read_text()
+    if args.decimal_comma:
+        import re as _re
+        comma=lambda text:_re.sub(r'(?<=\d)\.(?=\d)','{,}',text)
+        replacement['RATIOS']=comma(replacement['RATIOS']).replace(', ','; ')
+        mant,exp=replacement['MAX_ERROR'].split('e')
+        replacement['MAX_ERROR']='$'+mant.replace('.','{,}')+'\\cdot 10^{'+str(int(exp))+'}$'
+        for key in replacement:
+            if key.endswith('_TABLE') and key!='ENV_TABLE':
+                head,_,body=replacement[key].partition('\\midrule')
+                replacement[key]=head+'\\midrule'+comma(body)
     for key,value in replacement.items():source=source.replace('@'+key+'@',value)
     import re
     if re.search(r'@[A-Z_]+@',source):raise ValueError('Unexpanded article field')

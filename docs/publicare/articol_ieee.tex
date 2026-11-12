@@ -1,0 +1,225 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+% Glife native ș/ț (virgulă dedesubt), căutabile și copiabile în PDF.
+\input{glyphtounicode}
+\pdfgentounicode=1
+\pdfglyphtounicode{scommaaccent}{0219}
+\pdfglyphtounicode{Scommaaccent}{0218}
+\pdfglyphtounicode{tcommaaccent}{021B}
+\pdfglyphtounicode{Tcommaaccent}{021A}
+\DeclareFontEncoding{QX}{}{}
+\DeclareFontSubstitution{QX}{qtm}{m}{n}
+\newcommand{\ROglyph}[1]{{\fontencoding{QX}\fontfamily{qtm}\selectfont\char#1}}
+\DeclareUnicodeCharacter{0219}{\ROglyph{179}}
+\DeclareUnicodeCharacter{0218}{\ROglyph{147}}
+\DeclareUnicodeCharacter{021B}{\ROglyph{181}}
+\DeclareUnicodeCharacter{021A}{\ROglyph{149}}
+\usepackage{amsmath,amssymb,graphicx,booktabs,icomma,cite,microtype}
+\usepackage{flushend}
+\usepackage[hidelinks]{hyperref}
+\usepackage{xurl}
+\pdfstringdefDisableCommands{\def\ROglyph#1{}}
+\pdfinfoomitdate=1
+\hypersetup{pdftitle={Simularea unei rețele FitzHugh-Nagumo reaction-diffusion în Python: comparație NumPy și Numba CPU},pdfauthor={Cristian-Adrian Colăcel}}
+\setlength{\textfloatsep}{10pt}
+\setlength{\abovecaptionskip}{4pt}
+\sloppy
+\emergencystretch=1em
+
+\begin{document}
+\renewcommand{\tablename}{Tabelul}
+\renewcommand{\refname}{Bibliografie}
+\renewcommand{\abstractname}{Rezumat}
+\renewcommand{\IEEEkeywordsname}{Cuvinte cheie}
+
+\title{Simularea unei rețele FitzHugh-Nagumo reaction-diffusion în Python: comparație NumPy și Numba CPU}
+
+\author{\IEEEauthorblockN{Cristian-Adrian Colăcel}
+\IEEEauthorblockA{\textit{Facultatea de Electronică, Telecomunicații și Tehnologia Informației}\\
+\textit{Universitatea Națională de Știință și Tehnologie POLITEHNICA București}\\
+\textit{Ingineria Informației și a Sistemelor de Calcul (IISC)}\\
+București, România}}
+
+\maketitle
+
+\begin{abstract}
+Lucrarea documentează implementarea și evaluarea experimentală a unei rețele reaction-diffusion de tip FitzHugh-Nagumo. Pornind de la implementările Python pentru rețele neuronale celulare, sunt comparate două backend-uri CPU: NumPy vectorizat și Numba compilat JIT. Experimentul utilizează aceleași condiții inițiale și aceiași parametri, cu inițializarea mediului de execuție înaintea măsurătorilor, cronometrare echivalentă și alternarea ordinii backend-urilor. Pentru cele trei dimensiuni de grilă, rapoartele timpilor medii NumPy/Numba sunt @RATIOS@, iar eroarea absolută maximă între rezultate este @MAX_ERROR@. Evaluarea include variabilitatea timpilor, comparația erorilor pe fiecare câmp și verificări suplimentare privind fastmath, paralelizarea și rafinarea temporală. Rezultatele susțin utilizarea proiectului ca exemplu reproductibil de optimizare verificată numeric, în limitele configurațiilor analizate.
+\end{abstract}
+
+\begin{IEEEkeywords}
+reaction-diffusion, FitzHugh-Nagumo, rețele neuronale celulare, NumPy, Numba, măsurarea performanței, calcul natural
+\end{IEEEkeywords}
+
+\section{Introducere}
+Sistemele reaction-diffusion sunt modele în care starea locală a unei celule evoluează sub influența a două mecanisme: reacția neliniară internă și difuzia către vecinii spațiali. Din perspectiva calculului natural, aceste modele permit studierea relației dintre reguli locale și comportamentul global al unui sistem discret. Structurile spațiale rezultate depind de ecuații, parametri, condiții inițiale și discretizare.
+
+Proiectul pornește de la implementările de rețele FitzHugh-Nagumo reaction-diffusion prezentate în repository-ul \emph{fast-fhn-rd-cnn-simulators}, realizat de Radu Dogaru și Ioana Dogaru~\cite{dogaru_repo}. Articolele despre activitatea locală, aplicațiile emergente și implementările eficiente oferă contextul teoretic și computațional al acestei direcții~\cite{dogaru_chua,dogaru_image,dogaru_gpu}.
+
+\subsection{Scopul proiectului}
+Scopul este construirea unui experiment reproductibil pentru o rețea FitzHugh-Nagumo reaction-diffusion și compararea a două implementări pe CPU:
+\begin{itemize}
+\item NumPy: implementare vectorizată, cu Laplacian discret calculat prin \texttt{np.roll};
+\item Numba CPU: implementare cu bucle explicite, compilată JIT și paralelizată cu \texttt{prange}.
+\end{itemize}
+Comparația urmărește timpul de execuție, acordul numeric față de referința NumPy și variabilitatea măsurătorilor. Contribuția proiectului constă în implementarea celor două variante și în protocolul de măsurare, verificare și export al rezultatelor. Modelul reaction-diffusion nu constituie o contribuție originală.
+
+\section{Fundamente teoretice}
+\subsection{Reaction-diffusion și calcul natural}
+Studiul structurilor spațiale produse prin reacție și difuzie are ca reper clasic lucrarea lui Turing privind morfogeneza~\cite{turing}. În modelele discrete pe grilă, fiecare celulă actualizează una sau mai multe variabile folosind starea proprie și stările vecinilor. Comportamentul global rezultă din interacțiunile repetate la nivel local.
+
+Rețelele neuronale celulare (CNN) oferă un cadru pentru investigarea dinamicii spațiale și a aplicațiilor de procesare a imaginilor~\cite{dogaru_chua,dogaru_image}. În acest proiect, contextul teoretic motivează alegerea simulării, în timp ce evaluarea experimentală este delimitată la implementarea numerică și la execuția pe CPU.
+
+\subsection{Modelul FitzHugh-Nagumo}
+Modelul FitzHugh-Nagumo reprezintă o descriere redusă a dinamicii de tip neuronal~\cite{fitzhugh}. În versiunea spațială utilizată, fiecare celulă stochează două variabile de stare, $u$ și $v$. Cu $n$ indicele temporal și $h=\Delta t$, actualizarea Euler explicită este:
+\begin{align}
+ u^{n+1}&=u^n+h\left[u^n\left(c-\frac{(u^n)^2}{3}\right)-v^n+d_u L(u^n)\right],\\
+ v^{n+1}&=v^n+h\left[-\epsilon(u^n-bv^n+a)+d_v L(v^n)\right].
+\end{align}
+Ambele câmpuri noi se calculează din starea anterioară. Laplacianul discret folosește vecinătatea von Neumann cu patru vecini și condiții periodice:
+\begin{equation}
+\begin{split}
+L(w)_{i,j}={}&w_{i-1,j}+w_{i+1,j}+w_{i,j-1}\\
+            &+w_{i,j+1}-4w_{i,j}.
+\end{split}
+\end{equation}
+Parametrii sunt $h=0,1$, $a=-0,1$, $b=1,3$, $\epsilon=-0,1$, $c=1$, $d_u=0,5$ și $d_v=1$. Semnul minus din fața lui $\epsilon$ și valoarea negativă a parametrului definesc convenția implementată. Câmpurile și parametrii sunt reprezentați în float32.
+
+Pasul spațial este fixat la $dx=1$. Creșterea lui $N$ mărește domeniul discret și volumul de calcul. Această variație nu reprezintă o rafinare spațială pe un domeniu fizic fix. Clasificarea regimului dinamic ar necesita o analiză distinctă de comparația implementărilor.
+
+\section{Metodologie}
+\subsection{Structura proiectului}
+Codul simulării și al analizei este organizat în directorul \texttt{src/}. Directorul \texttt{results/} conține măsurătorile brute, statisticile, configurațiile și graficele asociate fiecărei rulări. Documentația modelului și a protocolului este disponibilă în \texttt{docs/}.
+
+Fiecare experiment este salvat într-un director distinct. Sunt păstrate configurația, mediul de execuție, versiunile pachetelor, sursa utilizată și amprenta SHA-256 a acesteia. Această organizare permite asocierea rezultatelor cu implementarea măsurată și reproducerea statisticilor din datele brute.
+
+\subsection{Protocol experimental}
+Experimentul principal compară grile de dimensiune 64$\times$64, 128$\times$128 și 256$\times$256. Pentru fiecare dimensiune se execută 300 de pași și 10 repetări per backend. Se utilizează seed-ul 42, iar repetările pornesc de la aceeași stare inițială, pentru a măsura variația timpilor la date de intrare constante.
+
+Condiția inițială este o perturbație uniformă în $[-0{,}5;\,0{,}5)$, localizată în centrul câmpului $u$. Câmpul $v$ și restul grilei sunt inițializate la zero. Raza zonei perturbate este $\min(N/\!/2,\max(4,N/\!/24))$.
+
+Înaintea măsurătorilor, ambele backend-uri execută două iterații de inițializare pentru fiecare dimensiune. Compilarea JIT este astfel exclusă din timpul raportat. Cronometrul \texttt{perf\_counter} include copierea internă a stării, alocările și toți pașii simulării, conform aceluiași contract pentru ambele implementări. Generarea stării inițiale, calculul metricilor și exporturile sunt efectuate în afara intervalului cronometrat.
+
+Ordinea backend-urilor alternează, cu primul backend determinat de seed-ul de ordine 2026. Fiecare implementare ocupă prima poziție de cinci ori pe grilă. Ordinea, poziția și numărul repetării sunt înregistrate în CSV. Analiza utilizează toate măsurătorile, fără eliminarea valorilor în funcție de performanța obținută.
+
+\subsection{Detalii de implementare}
+\subsubsection{Backend NumPy}
+Laplacianul este calculat prin patru apeluri \texttt{np.roll} pentru fiecare câmp, urmate de scăderea termenului central. Formularea vectorizată este concisă și generează tablouri temporare în evaluarea expresiilor.
+
+\subsubsection{Backend Numba CPU}
+Buclele explicite sunt compilate cu \texttt{@njit(parallel=True, fastmath=True)}. Bucla exterioară utilizează \texttt{prange}, iar tablourile de lucru sunt reutilizate prin interschimbarea referințelor la sfârșitul fiecărui pas. Opțiunea fastmath permite transformări ale expresiilor în virgulă mobilă care pot modifica rotunjirea. Efectul ei este evaluat separat.
+
+\subsection{Metrici colectate}
+Pentru fiecare rulare sunt salvate timpul total, timpul pe pas, timpul normalizat pe celulă și pas, extremele câmpurilor și erorile față de rezultatul NumPy. Tabelele agregate includ media, mediana, abaterea standard de eșantion, percentilele 5/25/75/95 și coeficientul de variație $CV=\mathrm{std}/\mathrm{medie}$.
+
+Verificarea numerică solicită valori finite și satisfacerea condiției
+\begin{equation}
+ |x-r|\leq 10^{-5}+10^{-4}|r|
+\end{equation}
+pentru fiecare element, unde $r$ este rezultatul NumPy. Toleranțele sunt parametri ai verificării implementărilor în float32. Suita de teste include o referință scalară independentă pe grile mici, marginile periodice, păstrarea intrărilor și verificări pentru opțiunile de execuție.
+
+Exportul statistic include testul t pereche disponibil în SciPy~\cite{scipy}. Interpretarea rezultatelor ține seama de dependența posibilă dintre repetările consecutive. Semnificația statistică nu substituie evaluarea protocolului de măsurare.
+
+\subsection{Mediul de execuție}
+Toate măsurătorile principale au fost realizate pe sistemul descris în Tabelul~\ref{tab:env}. Numărul de fire de execuție reprezintă configurația runtime-ului Numba. Frecvența procesorului și încărcarea sistemului nu au fost controlate strict, iar efectele lor se reflectă în variabilitatea timpilor.
+@ENV_TABLE@
+
+\section{Rezultate}
+\subsection{Structuri finale}
+Fig.~\ref{fig:camp} prezintă câmpul final $u$ pentru grila 256$\times$256, după 300 de pași, obținut cu fiecare backend în experimentul principal. Similaritatea vizuală este completată de comparația numerică element cu element.
+
+\begin{figure*}[!t]
+\centering
+\begin{minipage}{0.46\textwidth}\centering
+\includegraphics[width=\linewidth]{docs/publicare/figuri_ro/camp_final_numpy.png}\\[-2pt]
+{\footnotesize (a) NumPy}
+\end{minipage}\hfill
+\begin{minipage}{0.46\textwidth}\centering
+\includegraphics[width=\linewidth]{docs/publicare/figuri_ro/camp_final_numba_cpu.png}\\[-2pt]
+{\footnotesize (b) Numba CPU}
+\end{minipage}
+\caption{Câmpul final $u$ pentru grila $256\times256$, după 300 de pași, cu aceeași stare inițială.}
+\label{fig:camp}
+\end{figure*}
+
+\subsection{Performanță}
+Tabelul~\ref{tab:runtime} prezintă media și mediana timpilor pentru cele 10 repetări. Accelerarea este calculată ca raport între timpul mediu NumPy și timpul mediu Numba. Valorile obținute sunt @RATIOS@ pentru $N=64/128/256$.
+@RUNTIME_TABLE@
+
+Timpii normalizați pe celulă și pas sunt prezentați în Tabelul~\ref{tab:normalized}. Coeficienții de variație din Tabelul~\ref{tab:cv} completează mediile și evidențiază dispersia măsurătorilor. Figurile~\ref{fig:runtime} și~\ref{fig:speedup} sintetizează timpii și rapoartele obținute din același set de 60 de măsurători.
+@NORMALIZED_TABLE@
+@CV_TABLE@
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{docs/publicare/figuri_ro/timpi_medii.pdf}
+\caption{Timpii medii pentru 300 de pași, în funcție de dimensiunea grilei.}
+\label{fig:runtime}
+\end{figure}
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{docs/publicare/figuri_ro/accelerare.pdf}
+\caption{Accelerarea Numba, calculată ca raport al timpilor medii NumPy/Numba.}
+\label{fig:speedup}
+\end{figure}
+
+\subsection{Acuratețe numerică}
+Eroarea absolută maximă între backend-uri este @MAX_ERROR@. Acordul numeric confirmă apropierea implementărilor pentru actualizările și condițiile analizate. NumPy este utilizat ca referință de comparație. Evaluarea erorii schemei față de soluția continuă necesită verificări suplimentare.
+
+Un experiment numeric distinct, cu 54 de măsurători, evaluează erorile pentru $u$ și $v$ separat. Eroarea relativă este calculată ca $|x-r|/|r|$ pentru $|r|\geq10^{-6}$. Sub acest prag sunt raportate eroarea absolută și numărul de celule excluse din calculul relativ. Dacă nu există referințe eligibile, eroarea relativă este nedefinită. Tabelul~\ref{tab:errors} prezintă maximele obținute la $N=256$.
+@ERROR_TABLE@
+
+Maximele absolute și relative pot corespunde unor celule diferite. Verificarea numerică utilizează simultan componentele absolută și relativă ale toleranței. Depășirea valorii $10^{-4}$ de către un maxim relativ nu implică, singură, nerespectarea criteriului.
+
+\subsection{Verificări suplimentare}
+\subsubsection{Efectul opțiunii fastmath}
+Comparația cu și fără fastmath utilizează același corp de funcție, aceiași parametri și 4 fire de execuție Numba. Sunt efectuate 12 repetări per variantă și dimensiune pentru trei backend-uri (NumPy, Numba cu fastmath, Numba fără fastmath), în total 108 măsurători. Ordinea parcurge cele șase permutări ale celor trei backend-uri, asigurând echilibrarea pozițiilor. Tabelul~\ref{tab:fastmath} prezintă timpii medii Numba. La $N=256$, coeficientul de variație este aproximativ 10,2\% fără și 11,1\% cu fastmath, iar intervalele observate se suprapun.
+@FASTMATH_TABLE@
+
+\subsubsection{Execuția serială și paralelă}
+Comparația Numba serial--paralel folosește fastmath dezactivat. Sunt efectuate 12 repetări per backend și dimensiune pentru trei backend-uri (NumPy, Numba serial, Numba paralel) și patru grile, cu 144 de măsurători în total. Varianta serială este compilată cu \texttt{parallel=False}, iar cea paralelă utilizează 4 fire de execuție. La 16$\times$16, varianta serială are timp mediu mai mic. Pentru celelalte grile testate, timpul mediu este mai mic în varianta paralelă (Tabelul~\ref{tab:parallel}).
+@PARALLEL_TABLE@
+
+\subsubsection{Rafinarea temporală}
+Pentru același timp final sunt comparate $h=0,1/0,05/0,025$, cu 300/600/1200 de pași. Starea inițială este identică la toate nivelurile, iar timpul final nominal este 30. Produsul dintre pasul reprezentat în float32 și numărul de pași este identic între niveluri. Verificările pe câmp între NumPy și Numba fără fastmath sunt satisfăcute pentru toate cele 18 cazuri.
+
+Cu $D$ egal cu diferența dintre două aproximări succesive, Tabelul~\ref{tab:timestep} prezintă raportul $D(h,h/2)/D(h/2,h/4)$ pentru Numba fără fastmath, în norma RMSE și în norma maximă. Diferențele scad pentru ambele câmpuri, în ambele norme, pe toate grilele. Ordinul observat, $\log_2$ al raportului, variază aproximativ între 0,98 și 1,21 în funcție de câmp și normă.
+@TIMESTEP_TABLE@
+
+La $N=256$, diferența maximă pentru $u$ scade de la aproximativ 0,0846 la 0,0428 între perechile succesive de pași. Sensibilitatea la pasul temporal este astfel considerabil mai mare decât diferența dintre backend-uri la același pas.
+
+\section{Discuție}
+\subsection{Analiza accelerării și scalarea}
+În configurația evaluată, Numba obține timpi medii inferiori celor NumPy pe toate cele trei grile ale experimentului principal. Rapoartele nu indică o variație monotonă a avantajului cu dimensiunea grilei. Comparațiile suplimentare arată că fastmath și modul de execuție influențează separat rezultatele.
+
+Alocarea tablourilor temporare, instrucțiunile generate, vectorizarea, accesul la memorie și costurile de paralelizare reprezintă factori posibili ai diferenței de performanță. În absența profilării, contribuțiile individuale ale acestor mecanisme nu pot fi cuantificate din timpii totali. De asemenea, comparația serial--paralel include diferențe între transformările compilatorului și nu reprezintă o măsurare exclusivă a scalării cu numărul de fire de execuție.
+
+\subsection{Variabilitatea măsurătorilor}
+Alternarea ordinii reduce asocierea sistematică dintre backend și poziția în secvența de execuție. Variația timpilor rămâne relevantă, în special pentru Numba pe grila maximă. Raportarea medianei, percentilelor și coeficientului de variație permite interpretarea mediilor în contextul distribuției observate.
+
+\subsection{Relevanța pentru calculul natural}
+Proiectul pune în relație modelul celular cu reguli locale, simularea numerică și implementarea computațională. Verificarea dintre backend-uri stabilește apropierea rezultatelor aceleiași scheme, în timp ce rafinarea temporală evaluează sensibilitatea la discretizare. Distincția este esențială pentru utilizarea simulărilor de calcul natural: optimizarea execuției nu înlocuiește analiza proprietăților numerice ale modelului.
+
+\section{Limitări și extensii}
+Experimentul este limitat la un singur sistem, un set de parametri, un seed și câteva dimensiuni de grilă. Frecvența procesorului și încărcarea sistemului nu au fost controlate strict, iar repetările consecutive pot fi corelate. Rezultatele nu se generalizează automat la alte arhitecturi sau regimuri dinamice.
+
+Studiul temporal utilizează trei niveluri și un singur timp final. Reducerea diferențelor succesive susține observația locală de rafinare, fără a constitui o demonstrație generală de convergență sau de stabilitate. Nu a fost efectuată o analiză de convergență spațială pe un domeniu fizic fix.
+
+Extensiile posibile includ profilarea execuției și a memoriei, scalarea aceluiași nucleu paralel cu numărul de fire de execuție, explorarea parametrilor și comparația cu implementări GPU. Codul, configurațiile și datele necesare reproducerii experimentelor sunt organizate în repository-ul proiectului~\cite{own_repo}. Comenzile de utilizare și schema exporturilor sunt documentate în README și în metodologie.
+
+\section{Concluzii}
+Proiectul implementează aceeași actualizare FitzHugh-Nagumo în două variante CPU și construiește un protocol reproductibil de comparație. În experimentul principal, rapoartele timpilor medii NumPy/Numba sunt @RATIOS@, cu o eroare absolută maximă între backend-uri de @MAX_ERROR@.
+
+Experimentele suplimentare evidențiază influența opțiunii fastmath și dependența avantajului paralelizării de dimensiunea grilei. Studiul la același timp fizic arată că rafinarea temporală modifică starea finală mai mult decât schimbarea backend-ului. Rezultatul este un exemplu de optimizare a unei simulări de calcul natural însoțit de verificare numerică, cu concluzii delimitate de protocolul și configurațiile analizate.
+
+\begin{thebibliography}{9}
+\bibitem{dogaru_repo} R. Dogaru și I. Dogaru, ``fast-fhn-rd-cnn-simulators,'' software. [Online]. Disponibil: \url{https://github.com/radu-dogaru/fast-fhn-rd-cnn-simulators}
+\bibitem{dogaru_chua} R. Dogaru și L. O. Chua, ``Edge of chaos and local activity domain of FitzHugh-Nagumo equation,'' \emph{International Journal of Bifurcation and Chaos}, vol. 8, nr. 2, pp. 211--257, 1998, doi: 10.1142/S0218127498000152.
+\bibitem{dogaru_image} R. Dogaru, ``Applications of emergent computation in reaction-diffusion CNNs for image processing,'' în \emph{Proc. CSCS}, 2013, pp. 370--377, doi: 10.1109/CSCS.2013.39.
+\bibitem{dogaru_gpu} R. Dogaru și I. Dogaru, ``High productivity cellular neural network implementation on GPUs using Python,'' în \emph{Workshop in Information Technology and Bionics}, Budapesta, 2015, pp. 23--27.
+\bibitem{turing} A. M. Turing, ``The chemical basis of morphogenesis,'' \emph{Philosophical Transactions of the Royal Society of London. Series B}, vol. 237, nr. 641, pp. 37--72, 1952.
+\bibitem{fitzhugh} R. FitzHugh, ``Impulses and physiological states in theoretical models of nerve membrane,'' \emph{Biophysical Journal}, vol. 1, nr. 6, pp. 445--466, 1961.
+\bibitem{scipy} SciPy Developers, ``SciPy documentation.'' [Online]. Disponibil: \url{https://docs.scipy.org/doc/scipy/}
+\bibitem{own_repo} C.-A. Colăcel, ``Reaction-Diffusion Benchmark,'' software. [Online]. Disponibil: \url{https://github.com/colacbrr/Reaction-Diffusion-Benchmark}
+\end{thebibliography}
+\end{document}
