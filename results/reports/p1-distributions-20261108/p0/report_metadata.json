@@ -1,0 +1,27 @@
+{
+  "created_utc": "2026-11-08T21:14:45.493988+00:00",
+  "command": [
+    "src/rd_report.py",
+    "results/p0-controlled-20261108-v2",
+    "--output-dir",
+    "results/reports/p1-distributions-20261108/p0"
+  ],
+  "simulation_rerun": false,
+  "input_csv": "/home/colac/Projects/GitHub Repository/Reaction-Diffusion-Benchmark/results/p0-controlled-20261108-v2/rd_benchmark_results.csv",
+  "input_csv_sha256": "308ae4c70c4d79c19ea48c815ff4ff3578c8fe1102527d3a8df54d11428e4bef",
+  "sample_count": 60,
+  "input_run_ids": [
+    "p0-controlled-20261108-v2"
+  ],
+  "source_sha256": {
+    "rd_report.py": "9d91b0c4987c17ec860cf6c07fe03d8a8a6e4919279683d07abbed1d31449404",
+    "rd_benchmark.py": "64254e52dee119f87d3287f7667f6934372b3b553e750b078a7fbe40509bf56e"
+  },
+  "libraries": {
+    "numpy": "2.4.6",
+    "pandas": "3.0.3",
+    "matplotlib": "3.11.1",
+    "scipy": "1.18.0"
+  },
+  "status": "complete"
+}

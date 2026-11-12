@@ -1,0 +1,41 @@
+name: Numerical and publication checks
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      NUMBA_NUM_THREADS: '2'
+      MPLBACKEND: Agg
+      MPLCONFIGDIR: /tmp/rd-matplotlib
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.14.9'
+          cache: pip
+          cache-dependency-path: results/p0-controlled-20261108-v2/requirements-lock.txt
+      - name: Install the recorded Python dependencies
+        run: python -m pip install -r results/p0-controlled-20261108-v2/requirements-lock.txt
+      - run: python -m pip check
+      - name: Independent numerical and statistics checks
+        run: python -m unittest discover -s tests -v
+      - name: Small end-to-end example (no performance assertions)
+        run: >-
+          python src/rd_benchmark.py --sizes 16 --iterations 20 --repeats 6
+          --threads 2 --fastmath both --run-id ci-smoke
+          --output-dir "${{ runner.temp }}/rd-results"
+      - name: Install PDF text tools
+        run: sudo apt-get update && sudo apt-get install --yes --no-install-recommends poppler-utils
+      - name: Verify the saved publication
+        run: python src/verify_publication.py

@@ -1,0 +1,27 @@
+{
+  "created_utc": "2026-11-08T21:14:45.497974+00:00",
+  "command": [
+    "src/rd_report.py",
+    "results/p1-fastmath-controlled-20261108",
+    "--output-dir",
+    "results/reports/p1-distributions-20261108/fastmath"
+  ],
+  "simulation_rerun": false,
+  "input_csv": "/home/colac/Projects/GitHub Repository/Reaction-Diffusion-Benchmark/results/p1-fastmath-controlled-20261108/rd_benchmark_results.csv",
+  "input_csv_sha256": "9d57afd463c930dd07f9d86e562b604c58397fd07f2b94fef9c67b98b9f0cf0a",
+  "sample_count": 108,
+  "input_run_ids": [
+    "p1-fastmath-controlled-20261108"
+  ],
+  "source_sha256": {
+    "rd_report.py": "9d91b0c4987c17ec860cf6c07fe03d8a8a6e4919279683d07abbed1d31449404",
+    "rd_benchmark.py": "64254e52dee119f87d3287f7667f6934372b3b553e750b078a7fbe40509bf56e"
+  },
+  "libraries": {
+    "numpy": "2.4.6",
+    "pandas": "3.0.3",
+    "matplotlib": "3.11.1",
+    "scipy": "1.18.0"
+  },
+  "status": "complete"
+}

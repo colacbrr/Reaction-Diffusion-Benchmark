@@ -1,0 +1,88 @@
+{
+  "run_id": "p1-parallel-controlled-20261108",
+  "started_utc": "2026-11-08T20:58:51.913240+00:00",
+  "command": [
+    "src/rd_benchmark.py",
+    "--sizes",
+    "16",
+    "64",
+    "128",
+    "256",
+    "--iterations",
+    "300",
+    "--repeats",
+    "12",
+    "--threads",
+    "4",
+    "--seed",
+    "42",
+    "--order",
+    "alternate",
+    "--order-seed",
+    "2026",
+    "--fastmath",
+    "off",
+    "--numba-mode",
+    "both",
+    "--run-id",
+    "p1-parallel-controlled-20261108"
+  ],
+  "arguments": {
+    "sizes": [
+      16,
+      64,
+      128,
+      256
+    ],
+    "iterations": 300,
+    "repeats": 12,
+    "seed": 42,
+    "vary_seed": false,
+    "output_dir": "results",
+    "run_id": "p1-parallel-controlled-20261108",
+    "order": "alternate",
+    "order_seed": 2026,
+    "threads": 4,
+    "fastmath": "off",
+    "numba_mode": "both",
+    "skip_numba": false
+  },
+  "parameters": {
+    "dt": 0.10000000149011612,
+    "a": -0.10000000149011612,
+    "b": 1.2999999523162842,
+    "eps": -0.10000000149011612,
+    "c": 1.0,
+    "du": 0.5,
+    "dv": 1.0
+  },
+  "dtype": "float32",
+  "backends": {
+    "numpy": {
+      "fastmath": false,
+      "parallel": false,
+      "numba_threads": null
+    },
+    "numba_cpu_strict": {
+      "fastmath": false,
+      "parallel": true,
+      "numba_threads": 4
+    },
+    "numba_serial_strict": {
+      "fastmath": false,
+      "parallel": false,
+      "numba_threads": 1
+    }
+  },
+  "timing_contract": "copies + allocations + all simulation steps; excludes initial state, warm-up, metrics and IO",
+  "warmup": "all selected backends, 2 steps per size, before measured repeats",
+  "comparison_atol": 1e-05,
+  "comparison_rtol": 0.0001,
+  "git_commit": "d464ba67fbdb0064a4f76e4712b5449ef6e4df68",
+  "git_status": "M README.md\n M docs/methodology.md\n M src/rd_benchmark.py\n?? docs/publicare/\n?? results/p0-controlled-20261108-v2/\n?? results/p0-controlled-20261108/\n?? results/p0-pilot-20261108/\n?? results/p0-smoke-20261108/\n?? results/p1-fastmath-controlled-20261108/\n?? results/p1-fastmath-pilot-20261108/\n?? results/p1-fastmath-smoke-20261108/\n?? results/p1-parallel-controlled-20261108/\n?? results/p1-parallel-pilot-20261108/\n?? results/p1-parallel-smoke-20261108/\n?? src/rd_report.py\n?? tests/",
+  "source_sha256": "5281b079edd61216c4c0e1fc95c33ad8b1bcd22cbdd98f7b6becbae294d100a1",
+  "status": "complete",
+  "finished_utc": "2026-11-08T20:58:56.493979+00:00",
+  "numerical_pass": true,
+  "wall_elapsed_s": 4.603196626000681
+}

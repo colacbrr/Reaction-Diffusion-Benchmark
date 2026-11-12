@@ -1,0 +1,2 @@
+size,fastmath,paired_samples,serial_mean_s,parallel_mean_s,serial_median_s,parallel_median_s,ratio_mean_serial_over_parallel,mean_difference_s_serial_minus_parallel
+16,False,6,2.8960666592562728e-05,0.0001405083335157542,2.4564500108681386e-05,0.00013664750031239237,0.20611351560379565,-0.00011154766692319147

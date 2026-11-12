@@ -1,0 +1,80 @@
+{
+  "run_id": "p1-timestep-smoke-20261109",
+  "started_utc": "2026-11-09T17:28:12.930005+00:00",
+  "command": [
+    "src/rd_timestep.py",
+    "--sizes",
+    "16",
+    "--base-steps",
+    "20",
+    "--threads",
+    "4",
+    "--run-id",
+    "p1-timestep-smoke-20261109"
+  ],
+  "arguments": {
+    "sizes": [
+      16
+    ],
+    "base_dt": 0.1,
+    "base_steps": 20,
+    "levels": 3,
+    "seed": 42,
+    "threads": 4,
+    "output_dir": "results",
+    "run_id": "p1-timestep-smoke-20261109"
+  },
+  "schedule": [
+    {
+      "level": 0,
+      "nominal_dt": 0.1,
+      "dt_float32": 0.10000000149011612,
+      "steps": 20,
+      "physical_time": 2.0000000298023224
+    },
+    {
+      "level": 1,
+      "nominal_dt": 0.05,
+      "dt_float32": 0.05000000074505806,
+      "steps": 40,
+      "physical_time": 2.0000000298023224
+    },
+    {
+      "level": 2,
+      "nominal_dt": 0.025,
+      "dt_float32": 0.02500000037252903,
+      "steps": 80,
+      "physical_time": 2.0000000298023224
+    }
+  ],
+  "nominal_final_time": 2.0,
+  "parameters": {
+    "a": -0.10000000149011612,
+    "b": 1.2999999523162842,
+    "eps": -0.10000000149011612,
+    "c": 1.0,
+    "du": 0.5,
+    "dv": 1.0
+  },
+  "dtype": "float32",
+  "fastmath": false,
+  "parallel": true,
+  "numba_threads": 4,
+  "comparison_atol": 1e-05,
+  "comparison_rtol": 0.0001,
+  "relative_reference_floor": 1e-06,
+  "experiment_type": "time_refinement_not_performance_benchmark",
+  "timing_contract": "copies, allocations and steps; excludes warm-up, metrics and IO",
+  "warmup": "both backends, two steps per size and dt",
+  "order": "numpy/numba then numba/numpy alternating by level; no timing inference",
+  "git_commit": "d464ba67fbdb0064a4f76e4712b5449ef6e4df68",
+  "git_status": "M README.md\n M docs/methodology.md\n M src/rd_benchmark.py\n?? docs/publicare/\n?? results/p0-controlled-20261108-v2/\n?? results/p0-controlled-20261108/\n?? results/p0-pilot-20261108/\n?? results/p0-smoke-20261108/\n?? results/p1-errors-controlled-20261109/\n?? results/p1-errors-smoke-20261109/\n?? results/p1-fastmath-controlled-20261108/\n?? results/p1-fastmath-pilot-20261108/\n?? results/p1-fastmath-smoke-20261108/\n?? results/p1-parallel-controlled-20261108/\n?? results/p1-parallel-pilot-20261108/\n?? results/p1-parallel-smoke-20261108/\n?? results/p1-timestep-smoke-20261109/\n?? results/reports/\n?? src/rd_report.py\n?? src/rd_timestep.py\n?? tests/",
+  "source_sha256": {
+    "rd_timestep.py": "6b97837f77e752f9cad7437feb5ff58a9be4eadc68579c2537927fa798a59f65",
+    "rd_benchmark.py": "4424440c8621ebf1a0798d3c03e1734f93e99cf950c737a3f965c44cf62b5b3e"
+  },
+  "status": "complete",
+  "numerical_pass": true,
+  "wall_elapsed_s": 0.8239698160000444,
+  "finished_utc": "2026-11-09T17:28:13.719357+00:00"
+}

@@ -1,0 +1,2 @@
+size,paired_samples,numpy_mean_s,numba_mean_s,mean_diff_s_numpy_minus_numba,speedup_mean_numpy_over_numba,ttest_rel_statistic,ttest_rel_pvalue,scipy_available
+16,2,0.0007817135001459974,0.00014156699990053312,0.0006401465002454643,5.521862444603896,45.89028267880239,0.013870453549776816,True

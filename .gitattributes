@@ -1,0 +1,8 @@
+# Keep publication inputs stable across checkouts.
+* text=auto eol=lf
+
+# Experiment archives retain their exact original bytes (including CSV CRLF).
+results/** -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+*.pdf -text
+*.png -text
+*.npz -text

@@ -25,3 +25,12 @@ report/
 *.out
 *.toc
 *.synctex.gz
+
+# Local delivery receipts and editorial backups; retain them on this computer.
+output/portfolio/revised/installation_receipt.json
+output/portfolio/revisions/
+output/portfolio/original/
+
+# Earlier working report, distinct from the author's publication.
+output/pdf/
+docs/publicare/raport_tehnic.md

@@ -1,0 +1,2 @@
+size,execution_mode,paired_samples,strict_mean_s,fast_mean_s,strict_median_s,fast_median_s,ratio_mean_strict_over_fast,mean_difference_s_strict_minus_fast
+16,parallel,6,0.00011703600011969684,0.00011251183362522472,9.885249983199174e-05,9.884300106932642e-05,1.0402105836221818,4.524166494472108e-06
